@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>淘宝业务报价器</title>
+    <style>
+        body { font-family: 'PingFang SC', sans-serif; background: #f0f2f5; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 550px; border: 1px solid #e8e8e8; box-sizing: border-box; }
+        .shop-name { text-align: center; font-size: 22px; font-weight: bold; color: #1890ff; margin-bottom: 20px; letter-spacing: 2px; }
+        .section-title { font-size: 16px; font-weight: bold; margin-bottom: 12px; border-left: 4px solid #1890ff; padding-left: 8px; }
+        .title-1 { border-color: #fa8c16; color: #fa8c16; } 
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .sell-zone { background: #fff7e6; border: 1px solid #ffd591; padding: 12px; border-radius: 8px; margin-bottom: 15px; }
+        .coupon-config { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ffd591; }
+        .coupon-item { display: flex; align-items: center; gap: 4px; font-size: 11px; }
+        .coupon-item input { padding: 4px; font-size: 11px; width: 45px; text-align: center; }
+        label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; color: #555; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #d9d9d9; border-radius: 6px; box-sizing: border-box; font-size: 14px; background: #fff; }
+        .result-area { background: #fafafa; border: 1px solid #e8e8e8; border-radius: 8px; padding: 15px; margin-top: 10px; }
+        .result-title { text-align: center; color: #1890ff; font-weight: bold; margin-bottom: 12px; font-size: 15px; }
+        .line { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: #444; }
+        .profit-line { margin-top: 15px; padding-top: 10px; border-top: 1px dashed #ddd; text-align: center; }
+        .profit-value { font-size: 32px; color: #52c41a; font-weight: bold; margin: 5px 0; }
+        .btn-prime { background: #1890ff; color: white; border: none; padding: 14px; width: 100%; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 15px; font-size: 16px; }
+        #quoteModal { display:none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 25px; border-radius: 8px; box-shadow: 0 0 50px rgba(0,0,0,0.3); z-index: 100; width: 85%; max-width: 380px; }
+        .modal-overlay { display:none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:99; }
+        .quote-paper { border: 2px solid #333; padding: 20px; color: #000; line-height: 1.6; }
+        .quote-header { text-align: center; font-size: 20px; font-weight: bold; border-bottom: 2px solid #333; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="shop-name">华印达旗舰店</div>
+    <div class="section-title title-1">1. 销售信息</div>
+    <div class="sell-zone">
+        <div class="grid-3">
+            <div><label>单价(元/张)</label><input type="number" id="s_price" value="0.5" step="0.01" oninput="doCalc()"></div>
+            <div><label>数量(成品张)</label><input type="number" id="s_qty" value="8" oninput="updateDefaultPrice()"></div>
+            <div><label>折扣(%)</label><input type="number" id="s_discount" value="100" oninput="doCalc()"></div>
+        </div>
+        
+        <label style="margin-top:10px; color:#fa8c16;">满减券设置 (满/减)</label>
+        <div class="coupon-config">
+            <div class="coupon-item">满<input type="number" id="m1" value="28" oninput="updateDefaultPrice()">减<input type="number" id="j1" value="3" oninput="updateDefaultPrice()"></div>
+            <div class="coupon-item">满<input type="number" id="m2" value="45" oninput="updateDefaultPrice()">减<input type="number" id="j2" value="5" oninput="updateDefaultPrice()"></div>
+            <div class="coupon-item">满<input type="number" id="m3" value="100" oninput="updateDefaultPrice()">减<input type="number" id="j3" value="12" oninput="updateDefaultPrice()"></div>
+            <div class="coupon-item">满<input type="number" id="m4" value="200" oninput="updateDefaultPrice()">减<input type="number" id="j4" value="25" oninput="updateDefaultPrice()"></div>
+            <div class="coupon-item">满<input type="number" id="m5" value="300" oninput="updateDefaultPrice()">减<input type="number" id="j5" value="38" oninput="updateDefaultPrice()"></div>
+            <div class="coupon-item">满<input type="number" id="m6" value="500" oninput="updateDefaultPrice()">减<input type="number" id="j6" value="65" oninput="updateDefaultPrice()"></div>
+        </div>
+
+        <div id="coupon_hint" style="color:#f5222d; font-size:13px; font-weight:bold; display:none; margin-top: 8px; border-top: 1px solid #ffd591; padding-top: 5px;"></div>
+    </div>
+
+    <div class="section-title">2. 生产配置</div>
+    <div class="grid-2">
+        <div><label>纸张材质</label>
+            <select id="c_paper" onchange="updateDefaultPrice()">
+                <option value="0.27" selected data-name="双铜纸">双铜纸 (0.27)</option>
+                <option value="0.30" data-name="白卡纸">白卡纸 (0.30)</option>
+                <option value="0.50" data-name="荷兰白卡">荷兰白卡 (0.50)</option>
+                <option value="0.50" data-name="新印画">新印画 (0.50)</option>
+                <option value="0.38" data-name="超感纸">超感纸 (0.38)</option>
+                <option value="0.58" data-name="珠光纸">珠光纸 (0.58)</option>
+                <option value="0.536" data-name="布纹纸">布纹纸 (0.536)</option>
+                <option value="0.536" data-name="蛋壳纸">蛋壳纸 (0.536)</option>
+                <option value="0.74" data-name="棉白纸">棉白纸 (0.74)</option>
+            </select>
+        </div>
+        <div><label>拼版数</label><input type="number" id="c_split" value="8" oninput="updateDefaultPrice()"></div>
+        <div><label>印张费(单面)</label><input type="number" id="c_print_base" value="0.14" step="0.01" oninput="doCalc()"></div>
+        <div><label>油墨费(单面)</label><input type="number" id="c_toner_base" value="0.10" step="0.01" oninput="doCalc()"></div>
+        <div><label>印刷面数</label>
+            <select id="c_print_sides" onchange="updateDefaultPrice()">
+                <option value="1">单面印</option>
+                <option value="2" selected>双面印</option>
+            </select>
+        </div>
+        <div><label>覆膜种类</label>
+            <select id="c_film_type" onchange="updateDefaultPrice()">
+                <option value="0" selected data-name="不覆膜">不覆膜 (0.00)</option>
+                <option value="0.05" data-name="亮膜">亮膜 (0.05)</option>
+                <option value="0.05" data-name="哑膜">哑膜 (0.05)</option>
+                <option value="0.15" data-name="触感膜">触感膜 (0.15)</option>
+                <option value="0.2" data-name="镭射膜">镭射膜 (0.20)</option>
+                <option value="0.34" data-name="满天星">满天星 (0.34)</option>
+            </select>
+        </div>
+        <div style="grid-column: span 2;">
+            <label>覆膜面数</label>
+            <select id="c_film_sides" onchange="updateDefaultPrice()">
+                <option value="0" selected>不覆膜</option>
+                <option value="1">单面</option>
+                <option value="2">双面</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="result-area">
+        <div class="result-title">订单利润核算明细</div>
+        <div class="line"><span>折后销售额:</span> <b id="res_total_sell" style="color:#f5222d">¥ 0.00</b></div>
+        <hr style="border:0; border-top:1px solid #eee; margin:10px 0;">
+        <div class="line"><span>纸张总成本:</span> <b id="res_paper_cost">¥ 0.00</b></div>
+        <div class="line"><span>印刷印张费:</span> <b id="res_print_cost">¥ 0.00</b></div>
+        <div class="line"><span>生产油墨费:</span> <b id="res_toner_cost">¥ 0.00</b></div>
+        <div class="line"><span>覆膜工艺费:</span> <b id="res_film_cost">¥ 0.00</b></div>
+        <div class="line"><span>快递运费:</span> <b id="res_ship_cost">¥ 0.00</b></div>
+        <div class="line" style="margin-top:10px; border-top:1px solid #eee; padding-top:10px;">
+            <span>总支出合计:</span> <b id="res_total_cost">¥ 0.00</b>
+        </div>
+        <div class="profit-line">
+            <div style="font-size:12px; color:#999;">实际利润</div>
+            <div id="profit_box" class="profit-value">¥ <span id="res_profit">0.00</span></div>
+            <div style="font-size:13px; color:#52c41a; font-weight:bold;">利润率: <span id="res_rate">0</span>%</div>
+        </div>
+    </div>
+    <button class="btn-prime" onclick="generateQuote()">确定报价 / 生成报价单</button>
+</div>
+
+<div class="modal-overlay" id="overlay" onclick="closeQuote()"></div>
+<div id="quoteModal">
+    <div class="quote-paper">
+        <div class="quote-header">定制报价单</div>
+        <div style="font-size:14px;">
+            <p><strong>报价日期：</strong><span id="q_date">2026/01/01</span></p>
+            <p><strong>订购数量：</strong><span id="q_qty">0</span> 张</p>
+            <p><strong>材质工艺：</strong><span id="q_detail">材质工艺</span></p>
+            <p id="q_discount_line" style="display:none; color:#1890ff;"><strong>会员折扣：<span id="q_discount_val">100</span>%</strong></p>
+            <p id="q_extra_ship_line" style="color:#f5222d; display:none;"><strong>小额运费：¥ 5.00 (不满19.9加收)</strong></p>
+            <hr style="border:1px solid #333; margin: 15px 0;">
+            <p style="text-align:right; font-size:18px;"><strong>合计应付：<span id="q_total" style="color:#f5222d;">¥ 0.00</span></strong></p>
+        </div>
+    </div>
+    <button class="btn-prime" style="background:#333; margin-top:12px;" onclick="closeQuote()">关闭预览</button>
+</div>
+
+<script>
+let appliedCoupon = 0;
+
+const priceMatrix = {
+    tiers: [8, 100, 200, 400, 600, 800, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000],
+    paper: {
+        "双铜纸": {
+            s: [0.45, 0.42, 0.39, 0.37, 0.33, 0.30, 0.29, 0.27, 0.25, 0.23, 0.21, 0.19, 0.18, 0.17, 0.16, 0.14],
+            d: [0.50, 0.46, 0.43, 0.40, 0.37, 0.35, 0.34, 0.32, 0.30, 0.28, 0.26, 0.25, 0.24, 0.23, 0.21, 0.20]
+        },
+        "白卡纸": { 
+            s: [0.45, 0.42, 0.39, 0.37, 0.34, 0.30, 0.29, 0.28, 0.26, 0.24, 0.22, 0.20, 0.19, 0.18, 0.16, 0.15],
+            d: [0.50, 0.46, 0.43, 0.40, 0.37, 0.35, 0.34, 0.32, 0.30, 0.28, 0.27, 0.26, 0.25, 0.24, 0.22, 0.21]
+        },
+        "超感纸": {
+            s: [0.60, 0.56, 0.52, 0.48, 0.45, 0.42, 0.39, 0.36, 0.33, 0.30, 0.28, 0.26, 0.24, 0.23, 0.21, 0.20],
+            d: [0.65, 0.61, 0.57, 0.54, 0.51, 0.48, 0.45, 0.42, 0.39, 0.37, 0.35, 0.33, 0.31, 0.30, 0.28, 0.27]
+        },
+        "荷兰白卡": {
+            s: [0.60, 0.56, 0.53, 0.50, 0.47, 0.44, 0.41, 0.39, 0.37, 0.35, 0.33, 0.31, 0.29, 0.27, 0.25, 0.24],
+            d: [0.65, 0.61, 0.58, 0.55, 0.52, 0.49, 0.46, 0.44, 0.42, 0.40, 0.38, 0.36, 0.34, 0.33, 0.31, 0.30]
+        },
+        "新印画": {
+            s: [0.73, 0.68, 0.63, 0.58, 0.54, 0.50, 0.46, 0.43, 0.40, 0.37, 0.34, 0.32, 0.30, 0.28, 0.26, 0.25],
+            d: [0.78, 0.73, 0.68, 0.63, 0.59, 0.55, 0.51, 0.48, 0.45, 0.42, 0.39, 0.37, 0.35, 0.33, 0.32, 0.31]
+        },
+        "布纹纸": { 
+            s: [0.70, 0.65, 0.60, 0.56, 0.52, 0.48, 0.45, 0.42, 0.39, 0.37, 0.35, 0.33, 0.31, 0.30, 0.28, 0.27],
+            d: [0.75, 0.70, 0.65, 0.61, 0.57, 0.53, 0.50, 0.47, 0.44, 0.42, 0.40, 0.38, 0.36, 0.35, 0.34, 0.33]
+        },
+        "蛋壳纸": { 
+            s: [0.70, 0.65, 0.60, 0.56, 0.52, 0.48, 0.45, 0.42, 0.39, 0.37, 0.35, 0.33, 0.31, 0.30, 0.28, 0.27],
+            d: [0.75, 0.70, 0.65, 0.61, 0.57, 0.53, 0.50, 0.47, 0.44, 0.42, 0.40, 0.38, 0.36, 0.35, 0.34, 0.33]
+        },
+        "珠光纸": { 
+            s: [0.70, 0.65, 0.60, 0.56, 0.52, 0.49, 0.46, 0.43, 0.40, 0.38, 0.36, 0.34, 0.32, 0.31, 0.29, 0.28],
+            d: [0.75, 0.70, 0.65, 0.61, 0.57, 0.54, 0.51, 0.48, 0.45, 0.43, 0.41, 0.39, 0.37, 0.36, 0.35, 0.34]
+        },
+        "棉白纸": {
+            s: [0.85, 0.80, 0.75, 0.71, 0.67, 0.64, 0.61, 0.58, 0.55, 0.53, 0.51, 0.49, 0.47, 0.46, 0.44, 0.43],
+            d: [0.90, 0.85, 0.80, 0.76, 0.72, 0.69, 0.66, 0.63, 0.60, 0.58, 0.56, 0.54, 0.52, 0.51, 0.50, 0.49]
+        }
+    },
+    film_combo: { 
+        "亮膜": {
+            "1_1": [0.55, 0.51, 0.48, 0.45, 0.42, 0.39, 0.37, 0.35, 0.33, 0.31, 0.29, 0.27, 0.25, 0.24, 0.23, 0.22], 
+            "2_1": [0.60, 0.56, 0.53, 0.50, 0.47, 0.44, 0.42, 0.40, 0.38, 0.36, 0.34, 0.32, 0.31, 0.30, 0.29, 0.28], 
+            "2_2": [0.65, 0.61, 0.58, 0.55, 0.52, 0.49, 0.46, 0.44, 0.42, 0.40, 0.38, 0.36, 0.34, 0.33, 0.32, 0.31]  
+        },
+        "哑膜": { 
+            "1_1": [0.55, 0.51, 0.48, 0.45, 0.42, 0.39, 0.37, 0.35, 0.33, 0.31, 0.29, 0.27, 0.25, 0.24, 0.23, 0.22],
+            "2_1": [0.60, 0.56, 0.53, 0.50, 0.47, 0.44, 0.42, 0.40, 0.38, 0.36, 0.34, 0.32, 0.31, 0.30, 0.29, 0.28],
+            "2_2": [0.65, 0.61, 0.58, 0.55, 0.52, 0.49, 0.46, 0.44, 0.42, 0.40, 0.38, 0.36, 0.34, 0.33, 0.32, 0.31]
+        },
+        "触感膜": {
+            "1_1": [0.60, 0.56, 0.53, 0.50, 0.47, 0.44, 0.41, 0.39, 0.37, 0.35, 0.33, 0.31, 0.29, 0.28, 0.26, 0.25],
+            "2_1": [0.65, 0.61, 0.58, 0.55, 0.52, 0.49, 0.46, 0.44, 0.42, 0.40, 0.38, 0.36, 0.34, 0.33, 0.32, 0.31],
+            "2_2": [0.70, 0.66, 0.63, 0.60, 0.57, 0.54, 0.51, 0.49, 0.47, 0.45, 0.43, 0.41, 0.39, 0.38, 0.37, 0.36]
+        },
+        "镭射膜": {
+            "1_1": [0.80, 0.75, 0.70, 0.65, 0.60, 0.56, 0.52, 0.48, 0.45, 0.42, 0.39, 0.36, 0.34, 0.31, 0.29, 0.27],
+            "2_1": [0.85, 0.80, 0.75, 0.70, 0.66, 0.62, 0.58, 0.54, 0.51, 0.48, 0.45, 0.42, 0.39, 0.37, 0.35, 0.34],
+            "2_2": [0.90, 0.85, 0.80, 0.75, 0.71, 0.67, 0.63, 0.59, 0.56, 0.53, 0.50, 0.47, 0.44, 0.42, 0.40, 0.39]
+        },
+        "满天星": {
+            "1_1": [0.80, 0.75, 0.70, 0.66, 0.62, 0.58, 0.54, 0.51, 0.48, 0.45, 0.42, 0.39, 0.37, 0.34, 0.32, 0.30],
+            "2_1": [0.85, 0.80, 0.75, 0.71, 0.67, 0.63, 0.59, 0.56, 0.53, 0.50, 0.47, 0.45, 0.43, 0.41, 0.39, 0.38],
+            "2_2": [0.90, 0.85, 0.81, 0.77, 0.73, 0.69, 0.66, 0.63, 0.60, 0.57, 0.55, 0.53, 0.51, 0.49, 0.47, 0.45]
+        }
+    }
+};
+
+function updateDefaultPrice() {
+    const qty = parseInt(document.getElementById('s_qty').value) || 1;
+    const split = parseInt(document.getElementById('c_split').value) || 8;
+    const paperSelect = document.getElementById('c_paper');
+    const paperName = paperSelect.options[paperSelect.selectedIndex].getAttribute('data-name');
+    const printSides = document.getElementById('c_print_sides').value; 
+    const filmSelect = document.getElementById('c_film_type');
+    const filmName = filmSelect.options[filmSelect.selectedIndex].getAttribute('data-name');
+    const filmSides = document.getElementById('c_film_sides').value; 
+
+    const equivalentQty = qty * (8 / split);
+    const psMode = printSides === "1" ? "s" : "d";
+    let basePrice = (priceMatrix.paper[paperName][psMode][0]) * (8 / split);
+
+    if (filmSides !== "0" && filmName !== "不覆膜") {
+        let comboKey = printSides + "_" + filmSides;
+        if (comboKey === "1_2") comboKey = "2_2"; 
+        let filmComboPrice0 = priceMatrix.film_combo[filmName][comboKey][0];
+        let copperBase0 = priceMatrix.paper["双铜纸"][psMode][0];
+        basePrice += (filmComboPrice0 - copperBase0) * (8 / split);
+    }
+
+    let finalPrice;
+    let isTierPrice = false;
+
+    if (qty > 200) {
+        let tIdx = 0;
+        for (let i = priceMatrix.tiers.length - 1; i >= 0; i--) {
+            if (equivalentQty >= priceMatrix.tiers[i]) {
+                tIdx = i;
+                break;
+            }
+        }
+        let tierP = priceMatrix.paper[paperName][psMode][tIdx];
+        if (filmSides !== "0" && filmName !== "不覆膜") {
+            let comboKey = printSides + "_" + filmSides;
+            if (comboKey === "1_2") comboKey = "2_2"; 
+            let filmComboPriceT = priceMatrix.film_combo[filmName][comboKey][tIdx];
+            let copperBaseT = priceMatrix.paper["双铜纸"][psMode][tIdx];
+            tierP += (filmComboPriceT - copperBaseT);
+        }
+        finalPrice = tierP * (8 / split);
+        isTierPrice = true;
+    } else {
+        finalPrice = basePrice;
+    }
+
+    const coupons = [];
+    for(let i=1; i<=6; i++){
+        coupons.push({
+            m: parseFloat(document.getElementById('m'+i).value) || 0,
+            j: parseFloat(document.getElementById('j'+i).value) || 0
+        });
+    }
+
+    let origTotal = basePrice * qty;
+    let bestCouponVal = 0;
+    coupons.sort((a,b) => b.m - a.m);
+    for(let cp of coupons){
+        if(origTotal >= cp.m && cp.m > 0){
+            bestCouponVal = cp.j;
+            break;
+        }
+    }
+
+    let couponTotal = origTotal - bestCouponVal;
+    let currentTotal = finalPrice * qty;
+
+    const couponHint = document.getElementById('coupon_hint');
+    if (bestCouponVal > 0 && (couponTotal < currentTotal || !isTierPrice)) {
+        document.getElementById('s_price').value = basePrice.toFixed(3);
+        appliedCoupon = bestCouponVal;
+        couponHint.innerText = `💡 触发满减优惠：实付 ¥${couponTotal.toFixed(2)} (原价¥${origTotal.toFixed(2)} - 券¥${bestCouponVal})`;
+        couponHint.style.display = 'block';
+    } else {
+        document.getElementById('s_price').value = finalPrice.toFixed(3);
+        appliedCoupon = 0;
+        couponHint.style.display = 'none';
+    }
+
+    doCalc();
+}
+
+function doCalc() {
+    const s_price = parseFloat(document.getElementById('s_price').value) || 0;
+    const s_qty = parseInt(document.getElementById('s_qty').value) || 0;
+    const s_discount = parseFloat(document.getElementById('s_discount').value) || 100;
+    const c_paper_val = parseFloat(document.getElementById('c_paper').value) || 0;
+    const c_split = parseInt(document.getElementById('c_split').value) || 1;
+    const c_print_base = parseFloat(document.getElementById('c_print_base').value) || 0;
+    const c_toner_base = parseFloat(document.getElementById('c_toner_base').value) || 0;
+    const c_print_sides = parseInt(document.getElementById('c_print_sides').value);
+    const c_film_val = parseFloat(document.getElementById('c_film_type').value) || 0;
+    const c_film_sides = parseInt(document.getElementById('c_film_sides').value);
+
+    let totalSell = (s_price * s_qty) * (s_discount / 100);
+    totalSell = totalSell - appliedCoupon; 
+    if (totalSell < 0) totalSell = 0;
+
+    const bigQty = Math.ceil(s_qty / c_split);
+    const paperCost = bigQty * c_paper_val;
+    const printTotal = bigQty * c_print_base * c_print_sides;
+    const tonerTotal = bigQty * c_toner_base * c_print_sides;
+    const filmTotal = bigQty * c_film_val * c_film_sides;
+
+    const weight = (s_qty * 4.44) / 1000;
+    const ship = weight <= 1 ? 4 : 4 + Math.ceil(weight - 1) * 1;
+
+    const totalCost = paperCost + printTotal + tonerTotal + filmTotal + ship;
+    const profit = totalSell - totalCost;
+    const rate = totalSell > 0 ? (profit / totalSell * 100) : 0;
+
+    document.getElementById('res_total_sell').innerText = "¥ " + totalSell.toFixed(2);
+    document.getElementById('res_paper_cost').innerText = "¥ " + paperCost.toFixed(2);
+    document.getElementById('res_print_cost').innerText = "¥ " + printTotal.toFixed(2);
+    document.getElementById('res_toner_cost').innerText = "¥ " + tonerTotal.toFixed(2);
+    document.getElementById('res_film_cost').innerText = "¥ " + filmTotal.toFixed(2);
+    document.getElementById('res_ship_cost').innerText = "¥ " + ship.toFixed(2);
+    document.getElementById('res_total_cost').innerText = "¥ " + totalCost.toFixed(2);
+    document.getElementById('res_profit').innerText = profit.toFixed(2);
+    document.getElementById('res_rate').innerText = rate.toFixed(2);
+    document.getElementById('profit_box').style.color = profit < 0 ? "#f5222d" : "#52c41a";
+}
+
+function generateQuote() {
+    const s_price = parseFloat(document.getElementById('s_price').value) || 0;
+    const s_qty = parseInt(document.getElementById('s_qty').value) || 0;
+    const s_discount = parseFloat(document.getElementById('s_discount').value) || 100;
+    
+    let finalSell = (s_price * s_qty) * (s_discount / 100);
+    finalSell = finalSell - appliedCoupon;
+    if (finalSell < 0) finalSell = 0;
+    
+    if (s_discount < 100) {
+        document.getElementById('q_discount_line').style.display = 'block';
+        document.getElementById('q_discount_val').innerText = s_discount;
+    } else { document.getElementById('q_discount_line').style.display = 'none'; }
+
+    if (finalSell < 19.9) {
+        finalSell += 5;
+        document.getElementById('q_extra_ship_line').style.display = 'block';
+    } else { document.getElementById('q_extra_ship_line').style.display = 'none'; }
+
+    const mName = document.getElementById('c_paper').options[document.getElementById('c_paper').selectedIndex].getAttribute('data-name');
+    const pText = document.getElementById('c_print_sides').value == "1" ? "单面" : "双面";
+    const fSelect = document.getElementById('c_film_type');
+    const fName = fSelect.options[fSelect.selectedIndex].getAttribute('data-name');
+    const fSides = document.getElementById('c_film_sides').value;
+    const fText = fSides == "0" ? "不覆膜" : (fSides == "1" ? "单面" + fName : "双面" + fName);
+
+    const now = new Date();
+    const dateStr = now.getFullYear() + "/" + (now.getMonth() + 1).toString().padStart(2, '0') + "/" + now.getDate().toString().padStart(2, '0');
+    document.getElementById('q_date').innerText = dateStr;
+
+    document.getElementById('q_qty').innerText = s_qty;
+    document.getElementById('q_detail').innerText = mName + " / " + pText + "印 / " + fText;
+    document.getElementById('q_total').innerText = "¥ " + finalSell.toFixed(2);
+    document.getElementById('overlay').style.display = 'block';
+    document.getElementById('quoteModal').style.display = 'block';
+}
+
+function closeQuote() {
+    document.getElementById('overlay').style.display = 'none';
+    document.getElementById('quoteModal').style.display = 'none';
+}
+
+window.onload = function() {
+    updateDefaultPrice();
+};
+</script>
+</body>
+</html>
